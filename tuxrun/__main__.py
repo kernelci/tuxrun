@@ -345,6 +345,7 @@ def run(options, tmpdir: Path, cache_dir: Optional[Path], artefacts: dict) -> in
             dispatcher_download_dir=options.dispatcher_download_dir,
             prefix=tmpdir.name,
             dispatcher_ip=dispatcher_ip,
+            runtime=options.runtime,
         )
     )
     LOG.debug("dispatcher config")
