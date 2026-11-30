@@ -24,5 +24,9 @@ dispatcher_ip: {{ dispatcher_ip }}
 #           default is read-only if this item omitted
 #           set as "rw" could make the directory in container writeable
 test_docker_bind_mounts:
-- ["/tmp/{{ prefix }}/podman.sock", "/var/run/docker.sock"]
+{% if runtime == "podman" %}
+- ["/tmp/{{ prefix }}/podman.sock", "/var/run/docker.sock", "rw"]
+{% elif runtime == "docker" %}
+- ["/var/run/docker.sock", "/var/run/docker.sock", "rw"]
+{% endif %}
 - ["/tmp", "/tmp", "rw"]
