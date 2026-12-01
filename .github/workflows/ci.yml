@@ -374,6 +374,5 @@ jobs:
             tags=("master")
           fi
           for t in "${tags[@]}"; do
-            docker manifest create "$IMAGE:$t" "$IMAGE:$t-amd64" "$IMAGE:$t-arm64"
-            docker manifest push "$IMAGE:$t"
+            docker buildx imagetools create -t "$IMAGE:$t" "$IMAGE:$t-amd64" "$IMAGE:$t-arm64"
           done
