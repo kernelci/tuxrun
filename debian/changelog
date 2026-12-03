@@ -1,3 +1,9 @@
+tuxrun (1.13.0-1) UNRELEASED; urgency=medium
+
+  * Release 1.13.0. See: https://github.com/kernelci/tuxrun/releases/tag/v1.13.0
+
+ -- Anders Roxell <anders.roxell@linaro.org>  Thu, 03 Dec 2026 14:31:06 +0100
+
 tuxrun (1.12.0-1) UNRELEASED; urgency=medium
 
   * Release 1.12.0. See: https://github.com/kernelci/tuxrun/releases/tag/v1.12.0
