@@ -216,6 +216,18 @@ def bind_docker_shell_extra_args(runtime, extra_args):
                 LOG.warning("Ignoring --device %s: host path does not exist", host_path)
 
 
+def has_docker_test_action(job_definition) -> bool:
+    actions = job_definition.get("actions")
+    if not isinstance(actions, list):
+        return False
+    return any(
+        isinstance(action, dict)
+        and isinstance(action.get("test"), dict)
+        and "docker" in action["test"]
+        for action in actions
+    )
+
+
 ##############
 # Entrypoint #
 ##############
@@ -426,7 +438,12 @@ def run(options, tmpdir: Path, cache_dir: Optional[Path], artefacts: dict) -> in
     signal.alarm(job_timeout)
 
     # Start the pre_run command
-    if job.device.flag_use_pre_run_cmd or job.qemu_image or options.device_dict:
+    if (
+        job.device.flag_use_pre_run_cmd
+        or job.qemu_image
+        or options.device_dict
+        or has_docker_test_action(job_definition)
+    ):
         LOG.debug("Pre run command")
         if options.device_dict:
             options.dispatcher_download_dir.mkdir(parents=True, exist_ok=True)
