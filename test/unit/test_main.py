@@ -11,7 +11,12 @@ import yaml
 
 import tuxlava.jobs  # type: ignore
 import tuxrun.__main__
-from tuxrun.__main__ import bind_docker_shell_extra_args, main, start
+from tuxrun.__main__ import (
+    bind_docker_shell_extra_args,
+    has_docker_test_action,
+    main,
+    start,
+)
 from tuxrun.quiet import Quiet
 from tuxrun.runtimes import Runtime
 
@@ -1112,6 +1117,56 @@ def test_test_yaml_reaches_the_job(monkeypatch, mocker, lava_run, artefacts):
     lava_run.stderr = []
     assert main() == 0
     assert job.call_args.kwargs["test_yaml"] == [f"file://{paste}"]
+
+
+@pytest.mark.skipif(
+    "test_yaml" not in inspect.signature(tuxlava.jobs.Job).parameters,
+    reason="this tuxlava has no test_yaml",
+)
+@pytest.mark.parametrize("docker", [True, False])
+def test_docker_test_action_starts_pre_run(
+    monkeypatch, mocker, lava_run, artefacts, docker
+):
+    pre_run = mocker.patch("tuxrun.runtimes.PodmanRuntime.pre_run")
+    paste = artefacts / "oeqa.yaml"
+    text = TEST_YAML
+    if docker:
+        text = text.replace(
+            "    definitions:\n", "    docker:\n      image: debian\n    definitions:\n"
+        )
+    paste.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["tuxrun", "--device", "qemu-armv5", "--test-yaml", str(paste)],
+    )
+    lava_run.stderr = []
+    assert main() == 0
+    assert pre_run.called is docker
+
+
+@pytest.mark.parametrize(
+    "job_definition,expected",
+    [
+        ({"actions": [{"test": {"docker": {"image": "debian"}}}]}, True),
+        ({"actions": [{"test": {"definitions": []}}]}, False),
+        (
+            {
+                "actions": [
+                    {"test": {"definitions": []}},
+                    {"test": {"docker": {"image": "debian"}}},
+                ]
+            },
+            True,
+        ),
+        ({"actions": [{"test": None}]}, False),
+        ({"actions": [{"test": "docker"}]}, False),
+        ({"actions": ["docker"]}, False),
+        ({"actions": None}, False),
+        ({}, False),
+    ],
+)
+def test_has_docker_test_action(job_definition, expected):
+    assert has_docker_test_action(job_definition) is expected
 
 
 def test_job_gets_no_test_yaml_without_the_option(monkeypatch, mocker, lava_run):
